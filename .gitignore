@@ -1,0 +1,12 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+.env*
+test-results/
+playwright-report/
+*.log
+.vercel/
+next-env.d.ts
+Vatsal-Portfolio.zip
+public/audio/score.mp3
