@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 04 · Finance &amp; Voice Agents · Concept review</title>
+<style>
+*{box-sizing:border-box} body{margin:0;color:#fafafa;background:#09090a;font:16px Arial,sans-serif;min-height:100svh;display:grid;align-content:center}
+main,nav{width:min(100%,calc((100svh - 86px)*16/9));margin:auto}
+main{position:relative;aspect-ratio:16/9;container-type:inline-size;overflow:hidden}
+main img{display:block;width:100%}
+section{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:start;padding:5%;background:linear-gradient(90deg,#060609aa,transparent 49%);text-shadow:0 2px 20px black}
+small{font:1cqw monospace;letter-spacing:.16em}small:before{content:"";display:inline-block;background:#ff3222;border-radius:50%;width:.6em;height:.6em;box-shadow:0 0 12px red;margin-right:1em}
+h1{font-size:6cqw;font-weight:500;letter-spacing:-.075em;line-height:1;margin:.45em 0 .35em}p{margin:0;font-size:1.5cqw;letter-spacing:-.025em}
+a{margin-top:2.2cqw;background:white;color:#111;padding:1.1cqw 1.6cqw;border-radius:99px;text-decoration:none;font-size:1.15cqw;text-shadow:none}
+nav{display:flex;justify-content:center;gap:8px;padding:12px 8px}
+button{display:flex;align-items:center;justify-content:center;gap:8px;background:#151518;color:#cfcfd1;border:1px solid #303034;border-radius:7px;cursor:pointer;flex:1;min-height:52px;text-align:left;font:500 clamp(12px,1vw,16px) Arial}
+button[aria-pressed=true]{border-color:#ff4c37;color:#fff;background:#281614}b{color:#ff5f47}button:hover{background:#28282c}
+@media(max-width:800px),(max-aspect-ratio:1/1){nav{flex-wrap:wrap}button{flex:1 1 145px}main,nav{width:100%}small{font-size:1.75cqw}p,a{font-size:2.1cqw}}
+</style>
+<main><img src="A-ai-operator.png" alt="AI Operator"><section><small>04　/　THE WORK</small><h1>Finance &amp;<br>Voice Agents</h1><p>MCP · Automation · Guardrails</p><a href="A-ai-operator.png" target="_blank" rel="noopener">Open image　↗</a></section></main>
+<nav aria-label="Choose a concept"><button data-file="A-ai-operator.png" aria-pressed="true"><b>A</b> AI Operator</button>
+<button data-file="B-neural-brain.png" aria-pressed="false"><b>B</b> Neural Brain</button>
+<button data-file="C-mechanical-puppeteer.png" aria-pressed="false"><b>C</b> Mechanical Puppeteer</button>
+<button data-file="D-autonomous-vault.png" aria-pressed="false"><b>D</b> Autonomous Vault</button>
+<button data-file="E-digital-oracle.png" aria-pressed="false"><b>E</b> Digital Oracle</button></nav>
+<script>
+const choices=[...document.querySelectorAll('button')], image=document.querySelector('img'), link=document.querySelector('a');
+let index=0;
+function choose(i){
+  index=(i+choices.length)%choices.length;
+  choices.forEach((b,n)=>b.setAttribute('aria-pressed',String(index===n)));
+  const picked=choices[index];
+  image.src=link.href=picked.dataset.file;
+  image.alt=picked.textContent.slice(2);
+}
+choices.forEach((button,i)=>button.onclick=()=>choose(i));
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.key==='ArrowRight')choose(index+1);
+ else if(e.key==='ArrowLeft')choose(index-1);
+ else if(/^[a-e]$/i.test(e.key))choose(e.key.toUpperCase().charCodeAt(0)-65);
+ else return;
+ e.preventDefault();
+ choices[index].focus();
+});
+</script></html>

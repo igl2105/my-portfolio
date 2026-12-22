@@ -20,6 +20,9 @@ try {
     await page.goto(process.env.BASE_URL || "http://127.0.0.1:3200/", {
       waitUntil: "domcontentloaded",
     });
+    await page
+      .getByRole("button", { name: "Enter muted" })
+      .click({ timeout: 55000 });
     await page.locator("[data-ready=true]").waitFor({ timeout: 55000 });
     const base = await page.evaluate(() => {
       const resources = [

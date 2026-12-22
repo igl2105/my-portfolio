@@ -143,6 +143,7 @@ export function flare(
   h: number,
   color: string,
   alpha: number,
+  billboard = true,
 ) {
   const s = parent.getScene();
   const mesh = place(
@@ -152,7 +153,7 @@ export function flare(
     y,
     z,
   );
-  mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
+  if (billboard) mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
   const m = lit(s, "halo", color);
   m.opacityTexture = tex;
   m.alphaMode = 1;

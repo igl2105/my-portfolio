@@ -152,8 +152,8 @@ export function belt(s: Scene, low: boolean) {
   }
   debris.thinInstanceSetBuffer("matrix", buf, 16);
   return ({ p, t, dt }: Frame) => {
-    root.setEnabled(p < 0.21);
-    if (p >= 0.21) return;
+    root.setEnabled(p < 0.151);
+    if (p >= 0.151) return;
     rocks.forEach((m, i) => {
       m.rotation.y += dt * (i ? 0.034 : 0.019);
       m.rotation.z += dt * (i % 2 ? -0.02 : 0.014);

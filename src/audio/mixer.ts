@@ -1,4 +1,3 @@
-import { synthesize } from "./score";
 import { chapterAt } from "../data/content";
 import { settings, decodeTracks, soundtrack } from "./timeline";
 export class Mixer {
@@ -10,7 +9,8 @@ export class Mixer {
   private sources: AudioBufferSourceNode[] = [];
   private abort = new AbortController();
   enabled = false;
-  usingFallback = false;
+  private load?: () => Promise<void>;
+  private loading?: Promise<void>;
   setVolume(v: number) {
     this.volume = v;
     this.level();
@@ -28,6 +28,17 @@ export class Mixer {
       const ctx = (this.ctx = new AudioContext());
       const start = ctx.resume();
       this.build(ctx);
+      await start;
+    } else if (this.ctx.state === "suspended") await this.ctx.resume();
+    if (!this.sources.length && this.load) {
+      const ctx = this.ctx;
+      const pending = (this.loading ??= this.load());
+      try {
+        await pending;
+      } finally {
+        this.loading = undefined;
+      }
+      if (this.abort.signal.aborted) return false;
       void import("./environment")
         .then((m) => m.wind(ctx, this.abort.signal))
         .then((update) => {
@@ -36,8 +47,7 @@ export class Mixer {
         .catch(() => {
           /* music can play without the optional wind layer */
         });
-      await start;
-    } else if (this.ctx.state === "suspended") await this.ctx.resume();
+    }
     this.enabled = !this.enabled;
     this.level();
     return this.enabled;
@@ -106,53 +116,24 @@ export class Mixer {
         gains.push(g);
       });
     };
-    const original = () => {
-      const load = ([l, r]: Float32Array[]) => {
-        if (this.abort.signal.aborted) return;
-        const buffer = c.createBuffer(2, l.length, 24000);
-        buffer.getChannelData(0).set(l);
-        buffer.getChannelData(1).set(r);
-        play([buffer]);
-      };
+    // Never switch recordings on a missing file, timeout or decode failure.
+    this.load = async () => {
+      const fetchAbort = new AbortController();
+      const cancel = () => fetchAbort.abort();
+      const deadline = setTimeout(cancel, 18000);
+      this.abort.signal.addEventListener("abort", cancel, { once: true });
       try {
-        const worker = new Worker(
-          new URL("./score.worker.ts", import.meta.url),
+        const buffers = await decodeTracks(
+          soundtrack,
+          (data) => c.decodeAudioData(data),
+          fetchAbort.signal,
         );
-        this.abort.signal.addEventListener("abort", () => worker.terminate(), {
-          once: true,
-        });
-        worker.onmessage = ({ data }) => {
-          worker.terminate();
-          load(data);
-        };
-        worker.onerror = () => {
-          worker.terminate();
-          load(synthesize());
-        };
-      } catch {
-        load(synthesize());
+        play(buffers);
+      } finally {
+        clearTimeout(deadline);
+        this.abort.signal.removeEventListener("abort", cancel);
       }
     };
-    if (soundtrack.length) {
-      const deadline = setTimeout(() => fetchAbort.abort(), 18000);
-      const fetchAbort = new AbortController();
-      this.abort.signal.addEventListener("abort", () => fetchAbort.abort(), {
-        once: true,
-      });
-      decodeTracks(
-        soundtrack,
-        (data) => c.decodeAudioData(data),
-        fetchAbort.signal,
-      )
-        .then(play)
-        .catch(() => {
-          if (!this.abort.signal.aborted) {
-            this.usingFallback = true;
-            original();
-          }
-        })
-        .finally(() => clearTimeout(deadline));
-    } else original();
     this.mix = (p, speed, dialog) => {
       const [freq, gain, mix] = settings(p),
         now = c.currentTime;

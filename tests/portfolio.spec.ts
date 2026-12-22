@@ -1,15 +1,25 @@
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 import { settings, decodeTracks } from "../src/audio/timeline";
 import { chapters, routeLength } from "../src/data/content";
 import { track } from "../src/engine/camera";
+import { annulus, diskHeight, horizon } from "../src/scenes/orbit";
+import { follow } from "../src/scroll/controller";
 
 async function ready(page: Page, url = "/") {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (e) => {
-    if (e.type() === "error") errors.push(e.text().slice(0, 240));
+    if (
+      e.type() === "error" ||
+      /GPUValidationError|WebGL: INVALID_OPERATION/.test(e.text())
+    )
+      errors.push(e.text().slice(0, 240));
   });
   await page.goto(url, { waitUntil: "domcontentloaded" });
+  const muted = page.getByRole("button", { name: "Enter muted" });
+  await expect(muted).toBeEnabled({ timeout: 55000 });
+  await muted.click();
   await expect(page.locator("[data-ready=true]")).toHaveCount(1, {
     timeout: 55000,
   });
@@ -86,6 +96,16 @@ test("Sattva finishes, floor plan and services are interactive", async ({
   await expect(page.locator("main h1")).toBeVisible();
   expect(errors).toEqual([]);
 });
+test("damping follows the same reversible curve across refresh rates", () => {
+  for (const hz of [30, 60, 120]) {
+    let p = 0;
+    for (let n = 0; n < hz; n++) p = follow(p, 1, 1 / hz);
+    expect(p).toBeCloseTo(1 - Math.exp(-2.6), 8);
+    const peak = p;
+    for (let n = 0; n < hz; n++) p = follow(p, 0, 1 / hz);
+    expect(p).toBeCloseTo(peak * Math.exp(-2.6), 8);
+  }
+});
 test("chapter anchors, camera continuity and reversible mix", () => {
   for (let c = 0; c < chapters.length; c++) {
     const [cutoff] = settings(chapters[c].stop);
@@ -104,12 +124,15 @@ test("chapter anchors, camera continuity and reversible mix", () => {
     previous = next;
   }
   let worst = 0;
+  let minAdvance = 0;
   for (let n = 0; n < 5000 * routeLength; n++) {
     const a = n / 5000,
       b = (n + 1) / 5000;
     for (let i = 1; i <= 8; i++)
       worst = Math.max(worst, Math.abs(track(a, i) - track(b, i)));
+    minAdvance = Math.min(minAdvance, track(b, 3) - track(a, 3));
   }
+  expect(minAdvance).toBeGreaterThanOrEqual(0);
   expect(worst).toBeLessThan(0.12);
 });
 test("desktop journey, projects, sound, controls and restart", async ({
@@ -148,9 +171,28 @@ test("desktop journey, projects, sound, controls and restart", async ({
   await expect(page.locator("main h2")).toHaveText("RevFlow");
   await page.getByRole("button", { name: "View project" }).click();
   await expect(page.locator("dialog")).toBeVisible();
+  await expect(page.locator("dialog .diagram")).toHaveCSS(
+    "background-image",
+    /revflow\.webp/,
+  );
+  await expect(page.locator("dialog figcaption")).toContainText(
+    "Illustrative hotel data",
+  );
+  await expect(
+    page.getByRole("img", { name: /RevFlow recommends ₹5,800/ }),
+  ).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Next project" }).click();
   await expect(page.locator("main h2")).toHaveText("Finance & Voice Agents");
+  await page.getByRole("button", { name: "View project" }).click();
+  await expect(page.locator("dialog .diagram")).toHaveCSS(
+    "background-image",
+    /agents\.svg/,
+  );
+  await expect(page.locator("dialog")).toContainText(
+    "a human approves the draft",
+  );
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Next project" }).click();
   await expect(page.locator("main h2")).toHaveText("Edge Vision Monitor");
   await page.getByRole("button", { name: "View project" }).click();
@@ -184,6 +226,64 @@ test("desktop journey, projects, sound, controls and restart", async ({
   await expect(page.locator(".sound")).toHaveText("Sound off");
   expect(errors).toEqual([]);
 });
+test("the flight path crosses the bright part of the disk and clears the core", () => {
+  let clearance = Infinity;
+  const crossings: number[] = [];
+  let previous = Infinity;
+  for (let i = 3860; i <= 5280; i++) {
+    const p = i / 10000;
+    const x = track(p, 1) - horizon.x;
+    const y = track(p, 2) - horizon.y;
+    const z = track(p, 3) - horizon.z;
+    const height = y - diskHeight(x, z);
+    const radius = Math.hypot(x, z) / horizon.radius;
+    // The path can cross the infinite plane again beyond the outer edge.
+    if (
+      previous > 0 &&
+      height <= 0 &&
+      radius >= annulus.inner &&
+      radius <= annulus.outer
+    )
+      crossings.push(radius);
+    previous = height;
+    clearance = Math.min(clearance, Math.hypot(x, y, z));
+  }
+  expect(clearance).toBeGreaterThan(horizon.radius + 0.6);
+  expect(crossings).toHaveLength(1);
+  expect(crossings[0]).toBeGreaterThan(1.18);
+  expect(crossings[0]).toBeLessThan(2.2);
+});
+
+test("Chapter 03 keeps the fire moving around a dark, steady center at rest", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1344, height: 800 });
+  const errors = await ready(page);
+  await scroll(page, 0.386);
+  await expect(page.locator(".rail [aria-current]")).toHaveText(/03$/);
+  // Let the camera settle, then sample the upper arc and the shadow below.
+  await page.waitForTimeout(3000);
+  const sample = async () =>
+    sharp(await page.screenshot({ scale: "css" }))
+      .extract({ left: 820, top: 70, width: 240, height: 240 })
+      .extractChannel("red")
+      .raw()
+      .toBuffer();
+  const a = await sample();
+  await page.waitForTimeout(600);
+  const b = await sample();
+  const difference = (row: number) => {
+    const start = row * 240;
+    const end = start + 70 * 240;
+    let sum = 0;
+    for (let i = start; i < end; i++) sum += Math.abs(a[i] - b[i]);
+    return sum / (end - start);
+  };
+  expect(difference(0)).toBeGreaterThan(7);
+  expect(difference(170)).toBeLessThan(3);
+  expect(errors).toEqual([]);
+});
+
 test("WebGL 2, resizing, fast forward and reverse scroll", async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1080 });
   const errors = await ready(page, "/?webgl");
@@ -248,6 +348,8 @@ test("touch viewport, chapter menu and HTML reading view", async ({
 test("reduced motion, optional 3D and GPU failure", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await expect(page.locator(".reader")).toBeHidden();
+  await page.getByRole("button", { name: "Enter muted" }).click();
   await expect(page.locator(".reader")).toBeVisible();
   await expect(page.locator(".entry")).toHaveCount(3);
   await expect(page.locator("canvas")).toHaveCount(0);
@@ -257,6 +359,7 @@ test("reduced motion, optional 3D and GPU failure", async ({ page }) => {
   });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/?webgl");
+  await page.getByRole("button", { name: "Enter muted" }).click();
   await expect(page.getByText(/3D unavailable/)).toBeVisible();
   await expect(page.locator(".reader")).toBeVisible();
 });

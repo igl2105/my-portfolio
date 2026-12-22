@@ -25,6 +25,9 @@ try {
     waitUntil: "domcontentloaded",
   });
   await page
+    .getByRole("button", { name: "Enter muted" })
+    .click({ timeout: 65000 });
+  await page
     .locator("[data-ready=true],.mode")
     .first()
     .waitFor({ timeout: 65000 })

@@ -20,6 +20,9 @@ for (const [name, device, options] of [
       timeout: 60000,
     });
     await page
+      .getByRole("button", { name: "Enter muted" })
+      .click({ timeout: 55000 });
+    await page
       .locator("[data-ready=true],.mode")
       .first()
       .waitFor({ timeout: 55000 });

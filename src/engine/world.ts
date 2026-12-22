@@ -27,6 +27,8 @@ import {
   type ViewOptions,
 } from "./tools";
 import { dolly } from "./camera";
+import { clouds } from "../shaders/clouds";
+import { air } from "../shaders/air";
 import { filament } from "../geometry/thread";
 import { belt } from "../geometry/asteroids";
 import { systems } from "../scenes/systems";
@@ -113,10 +115,12 @@ export async function createWorld(
     s.activeCamera = camera;
     const low = matchMedia("(pointer:coarse)").matches || innerWidth < 760;
     let portrait = 0,
+      roninPortrait = 0,
       scale = 1;
     function resize() {
       const aspect = host.clientWidth / Math.max(1, host.clientHeight);
       portrait = clamp((1.28 - aspect) / 0.78);
+      roninPortrait = aspect <= 1.1 ? Math.max(0.835, portrait) : 0;
       const dpr =
         Math.min(
           devicePixelRatio,
@@ -144,9 +148,8 @@ export async function createWorld(
     plane.parent = camera;
     plane.position.z = 110;
     plane.applyFog = false;
-    const sky = lit(s, "deep space", "#ffffff");
-    sky.emissiveTexture = new Texture("/images/sky.webp", s);
-    plane.material = sky;
+    const sky = clouds(s);
+    plane.material = sky.material;
     const horizon = CreatePlane(
       "high altitude sunrise",
       { width: 1, height: 1 },
@@ -191,7 +194,11 @@ export async function createWorld(
     });
     const animations: Animate[] = [belt(s, low), filament(s, tex, low)];
     progress(58);
-    animations.push(systems(s, tex, low), gallery(s, tex), eagle(s, tex));
+    animations.push(
+      systems(s, tex, low, sky.field),
+      gallery(s, tex),
+      eagle(s, tex, low, horizon),
+    );
     const buffer = await model;
     if (dead) return;
     animations.push(residence(s, tex, buffer, low), studio(s, tex, low));
@@ -200,6 +207,8 @@ export async function createWorld(
       if (dead) return;
       animations.push(lens(s, camera, rim));
     }
+    // After the scene optics, before the separate HTML content and controls.
+    animations.push(air(s, sky.field, low));
     const target = V(),
       mouse = V();
     const point = (e: PointerEvent) => {
@@ -213,7 +222,6 @@ export async function createWorld(
     window.addEventListener("pointermove", point, { passive: true });
     cleanups.push(() => window.removeEventListener("pointermove", point));
     let elapsed = 0,
-      lastP = 0,
       avg = 0,
       samples = 0,
       paused = false,
@@ -234,6 +242,7 @@ export async function createWorld(
       beat: number,
       step = -1,
       view: ViewOptions = { finish: 0, turn: 0, plan: false, service: 0 },
+      speed = 0,
     ) {
       if (dead || paused) return;
       elapsed += dt;
@@ -245,10 +254,16 @@ export async function createWorld(
         dt,
         beat,
         step,
-        portrait,
-        speed: Math.abs(p - lastP) / Math.max(dt, 0.001),
+        portrait:
+          portrait +
+          (roninPortrait - portrait) *
+            smooth(0.098, 0.149, p) *
+            (1 - smooth(0.254, 0.309, p)),
+        speed,
       };
-      lastP = p;
+      const travel = smooth(0.02, 0.42, speed);
+      dust.updateSpeed = 0.016 + 0.009 * travel;
+      dust.color1.a = 0.65 + 0.18 * travel;
       dolly(camera, frame, mouse);
       const factor =
         Math.max(1.04, engine.getAspectRatio(camera) / 2.2) *
@@ -268,15 +283,21 @@ export async function createWorld(
         0.64 * smooth(0.07, 0.16, p) +
         0.43 * smooth(0.65, 0.77, p) -
         0.56 * smooth(0.88, 0.99, p) +
-        0.34 * smooth(1.16, 1.25, p);
-      const forest = smooth(0.112, 0.168, p) * (1 - smooth(0.246, 0.318, p));
+        0.34 * smooth(1.16, 1.25, p) +
+        0.045 * travel;
+      const forest = smooth(0.112, 0.168, p) * (1 - smooth(0.416, 0.483, p));
       const dawn = smooth(0.27, 0.35, p) * (1 - smooth(0.429, 0.5, p));
-      sky.emissiveColor.set(
-        0.009 * forest + 0.059 * dawn,
-        0.04 * forest + 0.008 * dawn,
-        0.04 * forest + 0.002 * dawn,
+      const approach = 1 - smooth(0.162, 0.211, p);
+      sky.update(
+        elapsed,
+        dim,
+        forest,
+        dawn,
+        1 -
+          0.395 * frame.portrait -
+          0.087 * approach +
+          0.087 * smooth(0.211, 0.247, p),
       );
-      sky.emissiveTexture!.level = dim * 1.14;
       hemi.diffuse.set(
         0.65 - 0.42 * forest,
         0.62 + forest * 0.38,
@@ -288,9 +309,9 @@ export async function createWorld(
         0.92 - 0.63 * dawn,
       );
       s.fogColor.set(
-        0.047 + 0.31 * dawn,
-        0.031 + 0.22 * forest,
-        0.04 + 0.18 * forest,
+        0.047 + 0.31 * dawn + 0.045 * forest,
+        0.031 + 0.078 * forest,
+        0.04 + 0.089 * forest,
       );
       for (const fn of animations) fn(frame);
       engine.beginFrame();
@@ -310,9 +331,9 @@ export async function createWorld(
       }
     }
     // Submit a representative view of every material family behind the loader.
-    // Otherwise the first visit to the graph and PBR screens stalls for compilation.
+    // Otherwise the first visit to the disk and PBR screens stalls for compilation.
     // The narrow phone camera misses off-axis geometry until the camera turns.
-    // Prepare those draws and the overlap of the gallery and eagle lights too.
+    // Prepare those draws and the gallery lights too.
     const shots = low
       ? [
           0,
@@ -320,6 +341,7 @@ export async function createWorld(
           0.21,
           0.386,
           0.528,
+          0.596,
           0.683,
           0.791,
           0.991,
@@ -327,7 +349,7 @@ export async function createWorld(
           routeLength,
           0,
         ]
-      : [0, 0.21, 0.386, 0.528, 0.791, 0.991, 1.129, routeLength, 0];
+      : [0, 0.21, 0.386, 0.528, 0.596, 0.791, 0.991, 1.129, routeLength, 0];
     for (const [i, p] of shots.entries()) {
       s.skipFrustumClipping = low && i < shots.length - 1;
       render(p, 0, 0);

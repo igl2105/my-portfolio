@@ -1,4 +1,5 @@
 import { projects } from "../data/content";
+import { operator } from "./operator";
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder";
 import { PBRMetallicRoughnessMaterial } from "@babylonjs/core/Materials/PBR/pbrMetallicRoughnessMaterial";
 import {
@@ -22,7 +23,9 @@ export function gallery(s: Scene, tex: Texture) {
   frame.roughness = 0.39;
   const side = matte(s, "side", "#33353d", 0.5);
   const orange = lit(s, "indicators", "#ff331a");
-  const screens = projects.map(({ short, art }, i) => {
+  const agents = operator(s, tex);
+  const screens = [0, 2].map((i) => {
+    const { short, art } = projects[i];
     const x = [2.45, 0.95, 3.45][i],
       z = 63 + 11 * i;
     const rig = group(s, short, x, 0.3, z);
@@ -63,24 +66,30 @@ export function gallery(s: Scene, tex: Texture) {
       ["#f94320", "#794fe3", "#4abbb2"][i],
       0.95,
     );
-    return { rig, x, rings, z, m, art };
+    return { rig, x, rings, z, m, art, i };
   });
-  return ({ p, t, portrait }: Frame) => {
-    for (const { rig, x, rings, z, m, art } of screens) {
+  return (frame: Frame) => {
+    agents(frame);
+    const { p, t, portrait } = frame;
+    for (const { rig, x, rings, z, m, art, i } of screens) {
       if (p > 0.26 && !m.emissiveTexture)
         m.emissiveTexture = new Texture(art.replace(".svg", ".webp"), s);
       const dist = z - s.activeCamera!.position.z;
-      rig.setEnabled(dist > -0.5 && dist < 23);
+      const away =
+        i === 0 ? smooth(0.543, 0.584, p) : 1 - smooth(0.608, 0.646, p);
+      rig.setEnabled(p > 0.453 && dist > -0.5 && dist < 23 && away < 1);
       if (!rig.isEnabled()) continue;
       const exit = 1 - smooth(0.35, 6, dist);
-      rig.position.x = x + exit * 5;
+      // Keep the RevFlow rate columns clear of the portrait chapter numbers.
+      const inset = i === 0 ? 0.5 * portrait : 0;
+      rig.position.x = x - inset + exit * 5 + 12 * away;
       rig.position.y = 0.29 + Math.sin(t * 0.61 + z) * 0.071 + portrait * 0.48;
       rig.rotation.set(
         0.02 + 0.03 * Math.cos(t * 0.41),
         0.19 - 0.17 * portrait + exit * 0.8,
         Math.sin(t * 0.4 + z) * 0.022,
       );
-      rig.scaling.setAll(0.88 - portrait * 0.04);
+      rig.scaling.setAll((0.88 - portrait * 0.04) * smooth(0.453, 0.486, p));
       rings.forEach((m, i) =>
         m.rotation.set(
           Math.PI * 0.5 + Math.sin(t * 0.3 + i) * 0.22,

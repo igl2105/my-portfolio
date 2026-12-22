@@ -37,18 +37,22 @@ const keys = [
   [7, -1.9, 14],
   [0.05, -1.02, 14.8],
   [-1.6, 0.56, 18.4],
-  [0.5, 1.65, 22],
-  [3.9, 2.46, 26.3],
-  [5.4, 0.2, 28],
-  [4.45, -1.36, 28.76],
-  [1.24, -1.48, 30],
-  [-1, 0.2, 33.5],
-  [-0.8, 2.25, 38],
-  [2, 2.8, 42],
-  [5, 1.3, 45.8],
-  [4.1, 0.1, 47.2],
-  [1.5, -0.5, 48],
-  [0.1, -1.4, 53],
+  [-2.5, 2.8, 22],
+  [2.7, 3.71, 26.3],
+  [7.4, 3.08, 29],
+  [6.16, 2.17, 30.76],
+  [1.24, 0.56, 32],
+  [-0.4, -1.44, 33.5],
+  [0.76, 0.4, 38],
+  [2.67, 0.25, 40.8],
+  [3.74, 0.46, 42.4],
+  [4.36, 1.28, 43.85],
+  [3.68, 1.96, 44.78],
+  [2.16, 1.35, 45.28],
+  [1.46, -0.34, 45.93],
+  [1.88, -1.53, 47.65],
+  [2.2, -1.66, 49.34],
+  [0.14, -0.92, 52.45],
   [3, -1.7, 60],
   [5, 0.2, 64],
   [2.9, 2.7, 68],
@@ -76,14 +80,9 @@ const keys = [
   [4.75, 3.8, 151],
   [2.05, 4.7, 153],
   [0.4, 2.2, 155],
-  [3.5, 0.6, 158],
-  [4.4, 2.6, 162],
-  [-0.05, 2.6, 165],
-  [0.13, -0.84, 168],
-  [2, -1.43, 170],
-  [5.2, -1.35, 173],
-  [8.4, 0.26, 176],
-  [15, -0.45, 180],
+  // It leaves over the viewer's shoulder, where the eagle takes it up.
+  [-1.9, 2.4, 158],
+  [-4.6, 4.4, 162],
 ];
 export function filament(s: Scene, tex: Texture, low: boolean) {
   const path = Curve3.CreateCatmullRomSpline(
@@ -99,7 +98,11 @@ export function filament(s: Scene, tex: Texture, low: boolean) {
   const core = CreateTube(
     "thread",
     {
-      radiusFunction: (i) => 0.012 * (1 - smooth(171, 180, path[i].z)),
+      radiusFunction: (i) => {
+        const z = path[i].z;
+        const taper = smooth(18, 24, z) * (1 - smooth(32, 38, z));
+        return 0.012 * (1 - 0.58 * taper) * (1 - smooth(156, 162, z));
+      },
       path,
       tessellation: 7,
     },
@@ -107,6 +110,7 @@ export function filament(s: Scene, tex: Texture, low: boolean) {
   );
   const hot = lit(s, "incandescent", "#ff5833");
   core.material = hot;
+  let quiet = 1;
   const glow = new GlowLayer("bloom", s, {
     mainTextureRatio: low ? 0.22 : 0.4,
     blurKernelSize: 30,
@@ -116,15 +120,17 @@ export function filament(s: Scene, tex: Texture, low: boolean) {
     if (
       [
         "earth",
+        "Event horizon",
         "VV",
         "circuit board",
-        "amber lens",
-        "iris blades",
-        "front bezel",
-        "focus scale",
+        "katana edge",
+        "visor",
+        "circuit cut",
         "RevFlow",
-        "Finance & Voice Agents",
+        "voice signal",
+        "operator light",
         "Edge Vision Monitor",
+        "flight line",
         "flight feathers",
         "graphite",
         "crown",
@@ -133,10 +139,26 @@ export function filament(s: Scene, tex: Texture, low: boolean) {
       glow.addIncludedOnlyMesh(mesh as typeof core);
   });
   glow.customEmissiveColorSelector = (m, _sub, _mat, c) =>
-    m === core ? c.set(2.5, 0.044, 0.012, 1) : c.set(0, 0, 0, 1);
+    m === core
+      ? c.set(2.5 * quiet, 0.044 * quiet, 0.012 * quiet, 1)
+      : [
+            "katana edge",
+            "visor",
+            "circuit cut",
+            "voice signal",
+            "operator light",
+          ].includes(m.name)
+        ? c.set(1.65, 0.044, 0.012, 1)
+        : m.name === "flight line"
+          ? c.set(2.1, 0.044, 0.012, 1)
+          : c.set(0, 0, 0, 1);
   const plasma = CreateTube(
     "corona",
-    { radius: 0.086, path, tessellation: 12 },
+    {
+      radiusFunction: (i) => 0.086 * (1 - smooth(156, 162, path[i].z)),
+      path,
+      tessellation: 12,
+    },
     s,
   );
   const gpu = s.getEngine().isWebGPU;
@@ -161,7 +183,12 @@ export function filament(s: Scene, tex: Texture, low: boolean) {
     const eye = s.activeCamera!.position;
     const end = 1 - 0.51 * smooth(1.214, 1.3, p);
     const charge = (1 + beat * 0.32 + Math.min(0.3, speed * 0.45)) * end;
-    const strength = Math.min(1, end * 2);
+    quiet = 1 - 0.974 * smooth(0.109, 0.164, p) * (1 - smooth(0.249, 0.305, p));
+    const agentPass = smooth(0.548, 0.58, p) * (1 - smooth(0.611, 0.642, p));
+    const visible = 1 - agentPass;
+    quiet *= visible;
+    core.visibility = visible;
+    const strength = Math.min(1, end * 2) * (0.63 + 0.37 * quiet);
     hot.emissiveColor.set(
       1.2 * strength,
       (0.32 + 0.08 * Math.sin(t * 2)) * strength,
@@ -171,10 +198,11 @@ export function filament(s: Scene, tex: Texture, low: boolean) {
       charge *
       (1.32 - 0.93 * smooth(0.46, 0.51, p) * (1 - smooth(0.68, 0.72, p)));
     aura.setVector3("eye", eye);
-    aura.setFloat("gain", charge);
+    aura.setFloat("gain", charge * quiet);
     // The opening orbit doubles back in Z, so trace it by path distance
     // before handing off to the strictly increasing section of the spline.
-    const depth = eye.z + 6;
+    const bend = smooth(0.33, 0.4, p) * (1 - smooth(0.46, 0.52, p));
+    const depth = eye.z + 6 - 2.55 * bend;
     let j = 15 * 16;
     while (j < path.length - 2 && path[j + 1].z < depth) j++;
     const zIndex = j + clamp((depth - path[j].z) / (path[j + 1].z - path[j].z));
@@ -187,7 +215,7 @@ export function filament(s: Scene, tex: Texture, low: boolean) {
     const k = Math.floor(n);
     const pt = path[k].add(path[k + 1].subtract(path[k]).scale(n - k));
     spark.position.copyFrom(pt);
-    spark.setEnabled(end > 0.1);
+    spark.scaling.setAll(quiet);
     light.position.copyFrom(pt);
     light.intensity =
       charge *

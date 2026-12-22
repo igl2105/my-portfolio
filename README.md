@@ -1,6 +1,6 @@
 # Vatsal Vachhani · Flight
 
-An eight-chapter personal portfolio built with Next.js, strict TypeScript, Babylon.js, Lenis, GSAP ScrollTrigger and Web Audio. No accounts, analytics or backend services are needed.
+An eight-chapter personal portfolio built with Next.js, strict TypeScript, Babylon.js, native scrolling and Web Audio. No accounts, analytics or backend services are needed.
 
 ## Run locally
 
@@ -11,9 +11,9 @@ npm ci
 npm run dev -- --hostname 127.0.0.1 --port 3100
 ```
 
-Open [the development site](http://127.0.0.1:3100). Scroll, choose a chapter at the right edge or open Index. The left and right arrow keys jump chapters. Tab navigates controls. Escape closes dialogs. Visitors can enable sound while loading or at any time from the top bar. Hover over or focus the sound control to reach the volume slider.
+Open [the development site](http://127.0.0.1:3100). Scroll, choose a chapter at the right edge or open Index. The left and right arrow keys jump chapters. Tab navigates controls. Escape closes dialogs. Once loading finishes, choose **Enter with sound** or **Enter muted**. Change that choice from the top bar. Hover over or focus the sound control to reach the volume slider.
 
-The introduction opens in silence by default. Reading view is available in Index and loads automatically with reduced motion or unavailable 3D rendering. The three project illustrations open into case studies. The original deployment remains independent.
+The introduction waits for a choice. Reading view is available in Index and opens after the same choice when motion is reduced or the renderer is unavailable. Without JavaScript the page provides silent HTML. The three project illustrations open into case studies. The original deployment remains independent.
 
 ## Additional chapters
 
@@ -54,17 +54,17 @@ The first two projects use SVG diagrams and matching WebP textures. Edge Vision 
 
 ## Change the soundtrack
 
-The local copy includes the edited 17.15.06 WhatsApp recording. Use **Sound on** to start playback. The MP3 is fetched on demand. The project keeps the recording and local audio setting out of Git and Vercel uploads. Keep the source archive private. Confirm permission to distribute the track before changing those exclusions. To change the recording, place an authorized audio file at `public/audio/score.mp3` and create `.env.local` with this setting.
+The local copy includes the edited 17.15.06 WhatsApp recording. Choose **Enter with sound** to start playback. The MP3 is fetched on demand. The project keeps the recording and local audio setting out of Git and Vercel uploads. Keep the source archive private. Confirm permission to distribute the track before changing those exclusions. To change the recording, place an authorized audio file at `public/audio/score.mp3` or set `NEXT_PUBLIC_SOUNDTRACK` in `.env.local` to override this default.
 
 ```dotenv
 NEXT_PUBLIC_SOUNDTRACK=/audio/score.mp3
 ```
 
-Restart development or rebuild production. Files in `public` are publicly accessible in a deployment regardless of the environment setting. Keep recordings without web distribution rights out of all deployments. An unavailable or undecodable track selects the procedural score. For stems, set the soundtrack array in `src/audio/timeline.ts` to time-aligned files and give each an optional eight-value levels array. Keep the files at the same length and leave headroom for their sum.
+Restart development or rebuild production. Files in `public` are publicly accessible in a deployment regardless of the environment setting. Keep recordings without web distribution rights out of all deployments. If the track is missing or cannot be decoded, playback stays silent and the sound control offers **Retry audio**. For stems, set the soundtrack array in `src/audio/timeline.ts` to time-aligned files and give each an optional eight-value levels array. Keep the files at the same length and leave headroom for their sum.
 
 ## Vercel
 
-Import the project root as a Next.js project, install with `npm ci`, use `npm run build`, and retain the framework's output directory setting. Use Node 24. No environment variables are required for the supplied build. Add the public soundtrack path before building only if the authorized file is included. Verify the preview URL on the target phones and desktop browsers before publishing to a custom domain. No public deployment has been made.
+Import the project root as a Next.js project, install with `npm ci`, use `npm run build`, and retain the framework's output directory setting. Use Node 24. No environment variables are required for the supplied build. A Git checkout or Vercel upload excludes the private MP3. For audio on a deployment, provide an authorized recording at the configured URL. Verify the preview URL on the target phones and desktop browsers before publishing to a custom domain. No public deployment has been made.
 
 See [reference findings](REFERENCE_ANALYSIS.md), [architecture](ARCHITECTURE.md), [asset notes](ASSET_MANIFEST.md) and [verification log](DEVELOPMENT_PROGRESS.md).
 ## Measure frame pacing

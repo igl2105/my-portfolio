@@ -27,6 +27,8 @@ import { Arrow, MenuLinks, Brand, Clock } from "./Controls";
 type Overlay = "menu" | "project" | "about" | null;
 export default function Experience({ children }: { children: ReactNode }) {
   const optIn = useRef(false);
+  const [entered, setEntered] = useState(false);
+  const [startingSound, setStartingSound] = useState(false);
   const [steps, setSteps] = useState(-1);
   const selected = useRef(-1);
   const [view, setView] = useState({
@@ -64,13 +66,24 @@ export default function Experience({ children }: { children: ReactNode }) {
   const showPlain = useCallback(() => {
     setPlain(true);
     setOverlay(null);
-    setSound(false);
+    audio.current?.update(0, 0, false);
     window.scrollTo(0, 0);
   }, []);
   const fail = useCallback(() => {
     setUnavailable(true);
     showPlain();
   }, [showPlain]);
+  useEffect(() => {
+    const mixer = new Mixer();
+    audio.current = mixer;
+    const visibility = () => mixer.visibility(document.hidden);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      mixer.dispose();
+      audio.current = null;
+    };
+  }, []);
   useEffect(() => {
     if (plain) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -81,10 +94,7 @@ export default function Experience({ children }: { children: ReactNode }) {
     const abort = new AbortController();
     let world: Awaited<ReturnType<typeof createWorld>>,
       timer = 0;
-    const mixer = new Mixer();
-    audio.current = mixer;
-    const visibility = () => mixer.visibility(document.hidden);
-    document.addEventListener("visibilitychange", visibility);
+    const mixer = audio.current!;
     async function boot() {
       if (reduced.matches && !optIn.current) {
         showPlain();
@@ -109,9 +119,8 @@ export default function Experience({ children }: { children: ReactNode }) {
         let last = -1,
           chapter = -1,
           project = -1,
-          intro = false,
-          rate = 0;
-        driver.current = controller((p, dt) => {
+          intro = false;
+        driver.current = controller((p, dt, rate) => {
           const active = chapterAt(p),
             index = projectAt(p);
           if (last !== p) {
@@ -126,21 +135,29 @@ export default function Experience({ children }: { children: ReactNode }) {
             if (intro !== p * routeLength < 0.049)
               setHero((intro = p * routeLength < 0.049));
           }
-          rate +=
-            (Math.abs(p - (last < 0 ? p : last)) / Math.max(0.01, dt) - rate) *
-            0.18;
           last = p;
           try {
-            if (copy.current)
+            if (copy.current) {
+              const departure =
+                active === 1
+                  ? Math.min(1, Math.max(0, (0.245 - p * routeLength) / 0.019))
+                  : active === 2
+                    ? Math.min(1, Math.max(0, (0.451 - p * routeLength) / 0.023))
+                  : 1;
+              // Keep the passage through the disk clear in both directions.
+              copy.current.style.visibility = departure === 0 ? "hidden" : "";
               copy.current.style.opacity = String(
-                1 - Math.min(0.85, Math.max(0, rate - 0.14) * 1.75),
+                departure *
+                  (1 - Math.min(0.85, Math.max(0, rate - 0.14) * 1.75)),
               );
+            }
             world?.render(
               p * routeLength,
               dt,
               mixer.update(p, rate, false),
               selected.current,
               activeView.current,
+              rate,
             );
           } catch (e) {
             console.error(e);
@@ -162,12 +179,16 @@ export default function Experience({ children }: { children: ReactNode }) {
       clearTimeout(timer);
       driver.current?.dispose();
       driver.current = null;
-      mixer.dispose();
-      audio.current = null;
-      document.removeEventListener("visibilitychange", visibility);
       reduced.removeEventListener("change", onChange);
     };
   }, [plain, fail, showPlain]);
+  const prepared = plain || loaded === 100;
+  const ready = prepared && entered;
+  useEffect(() => {
+    if (!ready || plain) return;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    driver.current?.lock(false);
+  }, [plain, ready]);
   useEffect(() => {
     const d = dialog.current;
     if (!overlay || !d) return;
@@ -185,11 +206,7 @@ export default function Experience({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     function keys(e: KeyboardEvent) {
-      if (
-        (e.target as HTMLElement)?.tagName === "INPUT" ||
-        plain ||
-        loaded < 100
-      )
+      if ((e.target as HTMLElement)?.tagName === "INPUT" || plain || !ready)
         return;
       if (overlay && overlay !== "project") return;
       if (["ArrowRight", "ArrowLeft"].includes(e.key)) {
@@ -202,12 +219,19 @@ export default function Experience({ children }: { children: ReactNode }) {
     }
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
-  }, [go, scene, plain, loaded, overlay]);
+  }, [go, scene, plain, ready, overlay]);
   async function toggle() {
+    if (startingSound || !audio.current) return;
+    setStartingSound(true);
+    setSoundError(false);
     try {
-      setSound(!!(await audio.current?.toggle()));
+      const active = audio.current.toggle();
+      if (plain) audio.current.update(0, 0, false);
+      setSound(await active);
     } catch {
       setSoundError(true);
+    } finally {
+      setStartingSound(false);
     }
   }
   const current = chapters[scene],
@@ -216,20 +240,119 @@ export default function Experience({ children }: { children: ReactNode }) {
     setPreview(work);
     setOverlay("project");
   };
-  const ready = loaded === 100;
+
   const last = scene === chapters.length - 1;
+  const music = (
+    <div className="music">
+      <button
+        className="sound"
+        aria-pressed={sound}
+        onClick={toggle}
+        disabled={startingSound}
+      >
+        <span className="wave">
+          {[6, 12, 19, 10, 16, 8, 5].map((n, i) => (
+            <i key={i} style={{ height: n, animationDelay: -0.18 * i + "s" }} />
+          ))}
+        </span>
+        {startingSound
+          ? "Loading audio"
+          : soundError
+            ? "Retry audio"
+            : sound
+              ? "Sound on"
+              : "Sound off"}
+      </button>
+      {sound && (
+        <div className="volume">
+          <input
+            aria-label="Volume"
+            type="range"
+            min="0"
+            max="1"
+            step=".01"
+            value={volume}
+            onChange={(e) => {
+              setVolume(+e.target.value);
+              audio.current?.setVolume(+e.target.value);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
   return (
     <>
       <noscript>
         <style>
           {
-            ".cinema{display:none!important}.textView[hidden]{display:block!important}body{overflow:auto!important}"
+            ".cinema,.loading{display:none!important}.textView[hidden]{display:block!important}html,body{overflow:auto!important}"
           }
         </style>
       </noscript>
-      <div className="textView" hidden={!plain}>
+      {!ready && (
+        <div
+          className="loading"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Enter portfolio"
+          data-prepared={prepared}
+        >
+          <Brand />
+          <span>Vatsal Vachhani</span>
+          <div className="load-track" aria-hidden="true">
+            <i
+              style={{ transform: `scaleX(${prepared ? 1 : loaded / 100})` }}
+            />
+          </div>
+          <strong role="status">
+            {prepared ? "Choose your sound" : `Preparing flight · ${loaded}%`}
+          </strong>
+          <div className="entries">
+            <button
+              disabled={!prepared}
+              onClick={() => {
+                setEntered(true);
+                if (!sound) void toggle();
+              }}
+            >
+              <svg
+                width="19"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M2 8v4m4-7v10m4-13v16m4-12v8m4-6v4" />
+              </svg>
+              Enter with sound
+            </button>
+            <button disabled={!prepared} onClick={() => setEntered(true)}>
+              <svg
+                width="19"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 7h3l5-4v14l-5-4H2zM14 8l4 4m0-4-4 4" />
+              </svg>
+              Enter muted
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="textView" hidden={!plain || !ready}>
         {plain && (
           <div className="mode">
+            {music}
             {unavailable ? (
               "3D unavailable · Reading view"
             ) : (
@@ -254,37 +377,6 @@ export default function Experience({ children }: { children: ReactNode }) {
           <div className="stage" ref={host} />
           <div className="grade" />
           <div className="grain" />
-          {!ready && (
-            <div className="loading">
-              <Brand />
-              <span>Preparing flight</span>
-              <div>
-                <i style={{ transform: `scaleX(${loaded / 100})` }} />
-              </div>
-              <strong>{String(loaded).padStart(3, "0")}</strong>
-              <div className="entries">
-                <button
-                  onClick={() => {
-                    if (!sound) void toggle();
-                  }}
-                  aria-pressed={sound}
-                >
-                  Enter with sound
-                </button>
-                <button
-                  onClick={() => {
-                    if (sound) void toggle();
-                  }}
-                  aria-pressed={!sound}
-                >
-                  Enter muted
-                </button>
-              </div>
-              <button className="skip" onClick={showPlain}>
-                Reading view
-              </button>
-            </div>
-          )}
           <div className="ui" inert={!ready}>
             <header className="top">
               <button
@@ -295,43 +387,7 @@ export default function Experience({ children }: { children: ReactNode }) {
                 <Brand />
               </button>
               <div className="actions">
-                <div className="music">
-                  <button
-                    className="sound"
-                    aria-pressed={sound}
-                    onClick={toggle}
-                  >
-                    <span className="wave">
-                      {[6, 12, 19, 10, 16, 8, 5].map((n, i) => (
-                        <i
-                          key={i}
-                          style={{ height: n, animationDelay: -0.18 * i + "s" }}
-                        />
-                      ))}
-                    </span>
-                    {soundError
-                      ? "Audio unavailable"
-                      : sound
-                        ? "Sound on"
-                        : "Sound off"}
-                  </button>
-                  {sound && (
-                    <div className="volume">
-                      <input
-                        aria-label="Volume"
-                        type="range"
-                        min="0"
-                        max="1"
-                        step=".01"
-                        value={volume}
-                        onChange={(e) => {
-                          setVolume(+e.target.value);
-                          audio.current?.setVolume(+e.target.value);
-                        }}
-                      />
-                    </div>
-                  )}
-                </div>
+                {music}
                 <button className="index" onClick={() => setOverlay("menu")}>
                   Index{" "}
                   <span>
@@ -631,7 +687,6 @@ export default function Experience({ children }: { children: ReactNode }) {
             onClick={(e) => {
               if (e.target === dialog.current) setOverlay(null);
             }}
-            data-lenis-prevent
           >
             <div className="sheet">
               <button

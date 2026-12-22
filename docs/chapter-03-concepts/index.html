@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 03 · A new frame of mind</title>
+<style>
+@font-face{font-family:Geist;src:url("../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2")}
+*{box-sizing:border-box}
+body{margin:0;background:#101012;color:#f9f8f8;font:450 16px Geist,Arial,sans-serif}
+main{max-width:1680px;margin:auto;padding:2.1vw}
+header,footer,.label{display:flex;align-items:center;gap:16px}
+header{margin-bottom:22px;justify-content:space-between}header strong{letter-spacing:-.04em;font-size:23px}
+button,a{font:inherit;color:inherit;background:transparent;cursor:pointer;border:0;text-decoration:none}
+#all,a{border:1px solid #fff4;padding:9px 18px;border-radius:30px}
+#all:hover,a:hover{background:#fff2}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:26px 18px}
+button.tile{display:block;padding:0;width:100%;text-align:left;min-width:0}
+.shot{display:block;position:relative;aspect-ratio:2.02;overflow:hidden;background:radial-gradient(ellipse at 55% 60%,#361514 0%,#0b0b0d 54%,#060608 83%);container-type:inline-size;border-radius:8px}
+img{width:74.3%;height:100%;position:absolute;right:0;object-fit:cover;mask-image:linear-gradient(to right,transparent 0%,#0005 16%,black 37%)}
+.shot:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#060609b3,rgba(6,6,8,.46) 38%,transparent 59%)}
+.copy{position:absolute;z-index:1;left:4.2%;top:50%;transform:translateY(-50%);display:block;text-shadow:0 1px 8px #0007}
+img[src="A.png"],img[src="B.png"]{right:-4%}
+.ch{display:flex;align-items:center;gap:1cqw;font-size:.98cqw;letter-spacing:.13em;font-weight:560}
+.ch:before{content:"";display:block;background:#ff3128;border-radius:50%;width:.55cqw;height:.55cqw;box-shadow:0 0 1cqw #ff2518}
+.title{display:block;font-size:5.18cqw;letter-spacing:-.078em;line-height:1.06;margin:2.35cqw 0;font-weight:470}
+p{width:37cqw;color:#dedcdf;margin:0 0 2.4cqw;font-size:1.5cqw;letter-spacing:-.035em;line-height:1.42}
+.cta{display:inline-flex;align-items:center;gap:1.85cqw;border-radius:50px;background:#f6f6f6;color:#080808;font-size:1.14cqw;padding:.9cqw 1.65cqw;text-shadow:none}
+.cta b{font-size:1.45cqw;line-height:1;font-weight:450}
+.label{padding:11px 0 0 3px;letter-spacing:-.025em;font-size:clamp(16px,1.45vw,24px)}
+.label b{color:#ff6856;font-weight:600}
+.tile:hover .label{color:#ff907e}
+.grid.single{grid-template-columns:1fr}
+[hidden]{display:none!important}
+footer{justify-content:space-between;margin-top:20px;color:#d8d8db;font-size:14px}
+footer div{display:flex;gap:15px;align-items:center}
+footer button{border:1px solid #fff4;border-radius:50%;width:40px;height:40px;font-size:20px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}main{padding:14px}header strong{font-size:18px}footer{flex-wrap:wrap}}
+</style>
+<main>
+<header><strong>03 &nbsp; / &nbsp; Chapter concepts</strong><button id="all">Compare all six</button></header>
+<div class="grid"></div>
+<footer><div><button id="prev" aria-label="Previous concept">←</button><button id="next" aria-label="Next concept">→</button><span id="hint"></span></div><a id="source" href="F.png">Open full artwork ↗</a></footer>
+</main>
+<script>
+const names=['Neural Architect','Hand of Intelligence','Thinking Machine','Intelligence Vault','Digital Singularity','The Assembled Mind · A + B'];
+const $=s=>document.querySelector(s);
+const grid=$('.grid');
+const ids='ABCDEF';
+let active=-1;
+const tiles=names.map((name,i)=>{
+  const tile=document.createElement('button');
+  tile.className='tile';
+  tile.setAttribute('aria-label','Preview '+name);
+  tile.innerHTML='<span class="shot"><img src="'+ids[i]+'.png" alt="'+name+'"><span class="copy"><span class="ch">03 &nbsp; / &nbsp; CHAPTER</span><span class="title">A new frame of mind</span><p>Keep the data local. Give each agent only the access it needs. Make the next decision easy to see.</p><span class="cta">Trace an invoice <b>→</b></span></span></span><span class="label"><b>'+ids[i]+'</b> '+name+'</span>';
+  grid.append(tile);
+  tile.onclick=()=>show(active===i?-1:i);
+  return tile;
+});
+function show(index){
+  active=index;
+  tiles.forEach((tile,i)=>tile.hidden=index>=0&&i!==index);
+  grid.classList.toggle('single',index>=0);
+  $('#all').hidden=$('#source').hidden=index<0;
+  $('#source').href=ids[index]+'.png';
+  $('#hint').textContent=index<0?'Select a scene to enlarge it.':'Use the arrows to compare. Press Esc for all six.';
+  window.scrollTo(0,0);
+}
+$('#all').onclick=()=>show(-1);
+$('#prev').onclick=()=>show(active<0?5:(active+5)%6);
+$('#next').onclick=()=>show((active+1)%6);
+window.onkeydown=e=>{
+ if(e.key==='ArrowRight')$('#next').click();
+ if(e.key==='ArrowLeft')$('#prev').click();
+ if(e.key==='Escape')show(-1);
+ if(/^[a-f]$/i.test(e.key))show(ids.indexOf(e.key.toUpperCase()));
+};
+show(-1);
+</script></html>

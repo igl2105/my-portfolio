@@ -48,11 +48,20 @@ test("music plays and responds to scrolling on one audio clock", async ({
     };
   });
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await expect(page.locator("[data-ready=true]")).toHaveCount(1, {
+  const enter = page.getByRole("button", { name: "Enter with sound" });
+  await expect(enter).toBeEnabled({
     timeout: 55000,
   });
+  await page.mouse.wheel(0, 1100);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("PageDown");
+  await page.waitForTimeout(1200);
+  await expect(page.locator(".loading")).toBeVisible();
+  await expect(page.locator(".ui")).toHaveAttribute("inert", "");
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
   expect(await page.evaluate(() => window.audioCheck.contexts.length)).toBe(0);
-  await page.locator(".sound").click();
+  await enter.click();
+  await expect(page.locator(".sound")).toHaveText("Sound on");
   const sample = () =>
     page.evaluate(() => {
       const { lp, contexts, meters, buffers } = window.audioCheck;
@@ -76,6 +85,13 @@ test("music plays and responds to scrolling on one audio clock", async ({
       .poll(async () => Math.abs((await sample()).cutoff - hz))
       .toBeLessThan(hz * 0.03);
   };
+  for (const [i, hz] of [1500, 5000, 18000].entries()) {
+    await page
+      .locator(".rail button")
+      .nth(i + 1)
+      .click();
+    await expectTone(hz);
+  }
   await page.locator(".rail button").nth(4).click();
   await expect(page.locator("main h2")).toHaveText("Sattva Homes");
   await expectTone(12000);
@@ -96,7 +112,7 @@ test("music plays and responds to scrolling on one audio clock", async ({
   expect(end.count).toBe(1);
   expect(end.songs).toBe(1);
   if (process.env.CHECK_RECORDING) {
-    expect(end.length).toBeGreaterThan(60);
+    expect(end.length).toBeCloseTo(188.317, 2);
     expect(
       await page.evaluate(
         () =>
@@ -109,4 +125,28 @@ test("music plays and responds to scrolling on one audio clock", async ({
   expect(end.at).toBeGreaterThan(start.at);
   console.log("Audio sample", start, end);
   expect(errors).toEqual([]);
+});
+
+test("muted entry waits for opt-in and never substitutes another track", async ({
+  page,
+}) => {
+  let requests = 0;
+  await page.route("**/audio/score.mp3", async (route) => {
+    requests++;
+    if (requests === 1) await route.fulfill({ status: 404 });
+    else await route.continue();
+  });
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Enter muted" })
+    .click({ timeout: 55000 });
+  await expect(page.locator(".sound")).toHaveText("Sound off");
+  await expect(page.locator("main h1")).toBeVisible();
+  expect(requests).toBe(0);
+  await page.locator(".sound").click();
+  await expect(page.locator(".sound")).toHaveText("Retry audio");
+  await expect(page.locator(".sound")).toHaveAttribute("aria-pressed", "false");
+  await page.locator(".sound").click();
+  await expect(page.locator(".sound")).toHaveText("Sound on");
+  expect(requests).toBe(2);
 });

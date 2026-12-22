@@ -36,8 +36,8 @@ export function settings(p: number) {
   );
 }
 type Track = { url: string; levels?: number[] };
-const song = process.env.NEXT_PUBLIC_SOUNDTRACK;
-export const soundtrack: Track[] = song ? [{ url: song }] : [];
+const song = process.env.NEXT_PUBLIC_SOUNDTRACK || "/audio/score.mp3";
+export const soundtrack: Track[] = [{ url: song }];
 export async function decodeTracks(
   tracks: Track[],
   decode: (data: ArrayBuffer) => Promise<AudioBuffer>,
@@ -45,7 +45,7 @@ export async function decodeTracks(
 ) {
   return Promise.all(
     tracks.map(async (track) => {
-      const r = await fetch(track.url, { signal });
+      const r = await fetch(track.url, { signal, cache: "no-cache" });
       if (!r.ok) throw Error("Audio unavailable");
       return decode(await r.arrayBuffer());
     }),

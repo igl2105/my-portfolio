@@ -87,7 +87,9 @@ export const projects = [
       "An autonomous research agent tracks market trends. A deterministic rate engine weighs those signals against hotel pricing rules to recommend a rate. MongoDB and Redis support the workflow.",
     stack: "MongoDB · Redis · Pricing engine",
     href: "https://revflow-ai.vercel.app/",
-    art: "/images/rates.svg",
+    art: "/images/revflow.webp",
+    caption: "Rate intelligence · Illustrative hotel data",
+    alt: "RevFlow recommends ₹5,800 for a deluxe room, compared with the current ₹5,200 rate and a ₹5,500 market median.",
   },
   {
     name: "Autonomous Finance & Voice Agents",

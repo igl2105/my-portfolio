@@ -78,3 +78,43 @@ The new 17.15.06 MPEG edit replaces the earlier recording. The input and local s
 All ten production tests passed, including the added forward and reverse flight assertions. The test sampled 2,884,562 encoded resource bytes on desktop before enabling audio. Visual inspection covered desktop WebGPU and phone-sized WebGL 2. The last visual adjustment moves the end of the light trail away from the project links. Physical mobile testing and a listening review remain open. Nothing was published.
 
 [Services](docs/services.jpg) · [Contact](docs/contact.jpg) · [Shipped](docs/flight-study.jpg) · [Mobile finale](docs/flight-mobile.jpg)
+
+## 17 December 2026
+
+The experience waits for an explicit audio choice. Muted entry makes no recording request. The 17.15.06 edit matches the supplied file byte for byte. Chrome decoded a single 188.317-second recording. The chapter cutoffs remain 350, 1500, 5000, 18000, 12000, 5000, 1500 and 350 Hz. A simulated missing recording produced a silent retry state and playback recovered on retry.
+
+Native scrolling now drives the camera with exponential damping at 2.6 per second. The eight existing chapters and the rear view of the eagle are preserved. The production build, lint, type checking and all 12 Playwright checks passed. Desktop and emulated phone previews covered entry, forward and reverse input and the finale. Public deployment, physical phone testing and a listening review remain separate.
+
+### Chapter 02 and the sky
+
+The [falling feather](docs/feather.jpg) has 930 individually modeled barbs on desktop and 550 on the [lighter mobile setting](docs/feather-mobile.jpg). The crimson pulse travels along the quill. The plume separates as the graph appears. Cloud layers continue moving while the visitor pauses. The entry view uses a separate CSS drift that respects reduced motion.
+
+The build, lint and type checks passed after these changes. Five targeted production tests passed. Chrome previews covered WebGPU desktop and WebGL 2 at phone size, including entry, the pause at Chapter 02, the approach to Chapter 03 and the return. A [muted recording](docs/feather-flight.webm) shows the transition.
+
+## 19 December 2026
+
+In Chapter 02, [Cyber Ronin](docs/ronin.jpg) holds a left guard until scroll progress reaches 0.19. The blade disappears as a [red and white arc](docs/ronin-arc.jpg) sweeps across the cube in 68 ms. The flash fades by 120 ms, then the cube separates over 150 ms. Returning past 0.168 rejoins the cube and resets the guard without a second flash. The [mobile composition](docs/ronin-mobile.jpg) keeps the scene above the copy. The [muted recording](docs/ronin-slash.webm) shows the strike at two scroll speeds.
+
+The production build, lint, TypeScript and all 12 Playwright checks passed. Chrome rendered the new scene on WebGPU and WebGL 2. Tests covered sound opt-in, chapter navigation, reverse scroll, reduced motion and context restoration. The recording and audio timeline stayed unchanged. Mobile checks used emulated viewports.
+
+### Chapter 02 · The strike, choreographed
+
+The standing swing above has been replaced by a full attack. From scroll progress 0.15 to 0.187 Cyber Ronin draws the sword up and coils away from the cube. At 0.19 he steps in from [the raised guard](docs/ronin-raise.jpg) and [cuts through the cube](docs/ronin-cut.jpg) 620 ms later. The blade loops down his left side, passes level through the lettering and rises on the far side to rest by his right shoulder. The seam burns for about half a second before the halves part, and he [rises](docs/ronin-stance.jpg) with the sword in one hand. Returning past 0.16 rewinds the move without flash or sparks. A fast scroll plays the rest at 2.4 times the speed. The [recording](docs/ronin-strike.webm) still shows the first version of this strike.
+
+The real blade stays visible throughout and its trail follows its true path. Tests check that the sword stays within two degrees of the seam while it is inside the cube, that feet never sink below the ground and that no limb stretches past its bones.
+
+The swing follows notes on sword grip and a motion-capture study of iaido. The first version had six peaks in blade speed and froze for a tenth of a second in the cube, which read as a stutter. The blade now has one peak, just before the moment of impact. Hips peak first, then the chest, then the blade. He turns his chest to the cube, so both wrists bend 26 degrees at most, where the right one had folded past 100. Tests cover the single swell of speed, the order of the joints and the wrists.
+
+All 23 Playwright checks, lint and TypeScript passed. Chrome showed the same sequence on WebGPU and WebGL 2. The production build and the frame rates here were last checked on the first version of the strike. On the development machine it ran at about 160 fps on desktop. An emulated phone ran at about 46 fps with a 4x CPU slowdown and 20 to 27 fps with a 6x slowdown. Physical phones have not been tested.
+
+### Chapter 04 · Finance & Voice Agents
+
+The [AI Operator](docs/operator.jpg) now reaches for the console as the visitor scrolls. The draft lifts off the display and the waveform follows the moving headset microphone. The motion reverses with the scroll position. View project still opens the approval diagram. The invoice is illustrative and the waveform does not record or play speech.
+
+The production build, lint, TypeScript and five targeted Playwright tests passed. Chrome checks covered the desktop WebGPU scene, WebGL 2, [emulated phone](docs/operator-mobile.jpg) and tablet framing, the project dialog and reduced motion. A [muted recording](docs/operator.webm) shows the transition between the three projects.
+
+### Chapter 08 · Shipped
+
+The eagle has been rebuilt and now flies a planned route. It overtakes from the left in a right-hand bank, drops across the sun, climbs through a left turn and rolls out into a steady glide above the horizon. The [climbing turn](docs/flight-study.jpg) shows the jointed wings and their separate flight feathers. The red thread that led through the site now trails from its tail. On a [phone](docs/flight-mobile.jpg) the eagle rises from below and the thread passes beside the text. The flight runs on its own clock, so it also plays in full after a jump to the last chapter. Scrolling back sends the eagle out of frame.
+
+The production build, lint, TypeScript and all 14 Playwright checks passed, including two new ones for the flight path. Chrome rendered the scene on WebGPU and WebGL 2, at desktop size and in an emulated phone viewport. One desktop sample measured about 3 ms of CPU time per frame. Physical phones remain untested.

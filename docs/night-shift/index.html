@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Night Shift · Chapter 03 concept</title>
+<style>
+@font-face{font-family:Geist;src:url('../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2')}
+*{box-sizing:border-box}body{margin:0;font-family:Geist,Arial,sans-serif;color:#f9f8f6;background:#070708}
+main{display:flex;align-items:center;min-height:100svh;position:relative;padding:105px 6vw;isolation:isolate}
+main:before,main:after{content:"";position:absolute;inset:0;z-index:-1}
+main:before{background:url(hotel.png) center center/cover}
+main:after{background:linear-gradient(90deg,#030305a8,transparent 58%),linear-gradient(0deg,#02020598,transparent 13%,transparent 90%,#01010361)}
+header,footer{position:absolute;left:4vw;right:4vw;display:flex;align-items:center;justify-content:space-between;font-size:14px}
+header{top:4vh}footer{bottom:4.5vh}
+header svg{width:50px}
+nav{display:flex;gap:9px;align-items:center;font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 8px #000}
+nav i{width:20px;height:2px;background:#e5d9d560;border-radius:2px}nav i.on{background:#fff}
+nav span{margin-right:10px}
+section{width:43vw}
+h1{font-weight:470;font-size:clamp(48px,6.65vw,132px);letter-spacing:-.082em;line-height:1.04;margin:2.2vw 0}
+p{font-size:clamp(17px,1.45vw,30px);font-weight:400;color:#e5e2df;line-height:1.46;max-width:21em;letter-spacing:-.026em;margin:0 0 2.4vw;text-wrap:pretty}
+small{display:flex;align-items:center;gap:1em;font-size:clamp(11px,.91vw,20px);font-weight:550;letter-spacing:.16em;text-transform:uppercase}
+small:before{content:"";width:8px;height:8px;border-radius:50%;background:#ff3828;box-shadow:0 0 15px #ff2008}
+button{font:inherit;letter-spacing:-.024em;padding:1em 1.55em;border:1px solid transparent;border-radius:60px;cursor:pointer;color:#101012;background:#fff;font-size:clamp(15px,1.12vw,22px)}
+button:hover,button:focus-visible{background:#ffe2cc;color:#121110}
+button b{font-size:1.3em;margin-left:1.35em;font-weight:400;line-height:.8}
+.secondary{color:#fff;background:#1713127d;border-color:#fff5;backdrop-filter:blur(14px)}
+.actions{display:flex;gap:12px;flex-wrap:wrap}
+footer button{font-size:14px;padding:.7em 1.2em}
+footer span{color:#eee7e3;text-shadow:0 1px 6px black}
+#result{width:100%;display:grid;grid-template-columns:36% 59%;gap:5%;align-items:center}
+#result img{width:100%;border-radius:20px;border:1px solid #ffffff42;box-shadow:0 24px 100px #000b}
+main:has(#result:not([hidden])):after{background:linear-gradient(90deg,#050609f7,#0b0707b0 80%)}
+[hidden]{display:none!important}
+@media(max-aspect-ratio:5/4){
+main{align-items:flex-end;padding:52svh 7vw 114px}
+main:before{background-position:80% top;background-size:auto 59svh;background-repeat:no-repeat}
+main:after{background:linear-gradient(0deg,#070708 0%,#070708 41svh,transparent 62svh)}
+section{width:100%}h1{font-size:clamp(45px,11.7vw,78px);margin:20px 0}p{margin-bottom:26px;max-width:28em}
+header,footer{left:7vw;right:7vw}header{top:22px}footer{bottom:24px}nav,footer span{font-size:11px}header svg{width:40px}
+main:has(#result:not([hidden])){padding-top:120px;align-items:center}#result{display:flex;flex-direction:column-reverse;gap:28px;align-items:start}
+button{padding:.9em 1.1em}button b{margin-left:.6em}}
+</style>
+<main>
+<header>
+<svg viewBox="0 0 64 64" aria-label="Vatsal Vachhani" role="img"><path fill="white" d="M4 16h10l11 20 11-20h10L25 52zm29 27 16-27h10L38 52z"/></svg>
+<nav aria-label="Concept progress"><span>Chapter preview</span><i class="on"></i><i></i><i></i></nav>
+</header>
+<section id="scene">
+<small>03 &nbsp; / &nbsp; Ahmedabad &nbsp; · &nbsp; 11:47 PM</small>
+<h1>The night shift.</h1>
+<p>One deluxe room left. The price is ₹5,200. A late surge in demand just changed the market.</p>
+<button data-go="1">Check the rate <b>→</b></button>
+</section>
+<section id="decision" hidden>
+<small>03 &nbsp; / &nbsp; Suggested nightly rate</small>
+<h1>₹5,800</h1>
+<p>The market median is ₹5,500. RevFlow suggests going ₹300 higher while demand is strong. Only you can change the price.</p>
+<div class="actions">
+<button data-go="2" data-rate="5800">Use ₹5,800</button>
+<button data-go="2" data-rate="5200" class="secondary">Keep ₹5,200</button>
+</div>
+</section>
+<section id="result" hidden>
+<div>
+<small>04 &nbsp; / &nbsp; The work</small>
+<h1>RevFlow</h1>
+<p id="outcome" aria-live="polite"></p>
+<button data-go="0">Try again <b>↺</b></button>
+</div>
+<img src="../../public/images/revflow.webp" alt="RevFlow compares the original nightly rate, market median and recommendation.">
+</section>
+<footer><span>Interactive concept &nbsp; · &nbsp; Sample rates</span><button class="secondary" id="skip" data-go="2">Next chapter &nbsp; ↓</button></footer>
+</main>
+<script>
+const sections = document.querySelectorAll('section');
+const skip = document.getElementById('skip');
+function show(step,rate) {
+  sections.forEach((s,i)=>s.hidden=i!==step);
+  document.querySelectorAll('nav i').forEach((el,i)=>el.classList.toggle('on',i===step));
+  document.getElementById('outcome').textContent = rate === '5800'
+    ? 'You chose the higher rate. RevFlow recommended a ₹600 increase and left the final call to you.'
+    : rate === '5200' ? 'You kept the original rate. The recommendation stayed a suggestion.'
+    : 'RevFlow compares market trends with hotel pricing rules to recommend a nightly rate.';
+  skip.hidden = step===2;
+  skip.dataset.go = step===1?'0':'2';
+  skip.textContent = step===1?'←  Back':'Next chapter  ↓';
+  sections[step].querySelector('button').focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(b)show(Number(b.dataset.go),b.dataset.rate);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')show(0)});
+</script>
+</html>

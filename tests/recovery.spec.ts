@@ -2,6 +2,9 @@ import { expect, test } from "@playwright/test";
 
 test("WebGL context restoration leaves a usable journey", async ({ page }) => {
   await page.goto("/?webgl", { waitUntil: "domcontentloaded" });
+  await page
+    .getByRole("button", { name: "Enter muted" })
+    .click({ timeout: 55000 });
   await expect(page.locator('[data-ready="true"]')).toHaveCount(1, {
     timeout: 55000,
   });
